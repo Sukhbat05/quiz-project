@@ -1,24 +1,98 @@
-import React from "react";
+"use client";
+
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarGroup,
-  SidebarHeader,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarTrigger,
 } from "@/components/ui/sidebar";
+import { ArticleType } from "@/lib/types";
+import axios from "axios";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 
-const SideBar = () => {
+type Props = {
+  open: boolean;
+};
+
+const SideBar = ({ open }: Props) => {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const id = searchParams.get("id");
+
+  const [loading, setLoading] = useState<boolean>(false);
+  const [articles, setArticles] = useState<ArticleType[]>([]);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+
+  const getArticles = async () => {
+    setLoading(true);
+    const result = await axios.get("/api/generate");
+    const data = await result.data;
+    // console.log(data);
+    console.log(data, "data");
+    setArticles(data.data);
+    setLoading(false);
+  };
+  // console.log(articles, " articles");
+  useEffect(() => {
+    getArticles();
+  }, []);
+
+  // const goToHistory = () => {
+  //   router.push("/history");
+  // };
+
+  const handleSelectedArticle = (id: number) => {
+    setSelectedId(id);
+    router.push(`/history?id=${id}`);
+  };
+
+  const selectedArticle = articles?.find(
+    (article) => article.id === Number(id)
+  );
+
   return (
-    <div className="z-99">
-      <Sidebar>
-        <SidebarHeader />
-        <SidebarContent>
-          <SidebarGroup />
-          <SidebarGroup />
-        </SidebarContent>
-        <SidebarFooter />
-      </Sidebar>
-    </div>
+    <Sidebar className="z-10">
+      <SidebarContent className="pt-14 bg-white">
+        <SidebarGroup>
+          <div className="flex justify-between items-center">
+            <SidebarGroupLabel className="text-5 leading-7 font-semibold text-foreground">
+              History
+            </SidebarGroupLabel>
+            {open ? <SidebarTrigger className="w-6 h-6" /> : ""}
+          </div>
+          <SidebarGroupContent className="overflow-y-auto">
+            <SidebarMenu>
+              {articles?.map((article) => {
+                // console.log("AAA", article);
+                return (
+                  <SidebarMenuItem key={article.id}>
+                    <SidebarMenuButton
+                      asChild
+                      onClick={() => handleSelectedArticle(article.id)}
+                      className={`cursor-pointer ${
+                        selectedArticle?.id === article.id
+                          ? "bg-gray-100 font-semibold"
+                          : ""
+                      }`}
+                    >
+                      <span className="cursor-default truncate">
+                        {article.title}
+                      </span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+    </Sidebar>
   );
 };
 
